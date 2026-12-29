@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Didi HUD</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #fff6f2;
+      --surface: #ffffff;
+      --ink: #34242c;
+      --muted: #7c6470;
+      --rose: #e375a2;
+      --rose-soft: #ffe6f0;
+      --lace: #f4c8da;
+      --mint: #2f967c;
+      --mint-soft: #e5f7f2;
+      --shadow: 0 10px 28px rgba(72, 34, 52, 0.08);
+    }
+    body.eye-shield {
+      --bg: #17121a;
+      --surface: #231c28;
+      --ink: #f6ecf2;
+      --muted: #b9a4b1;
+      --rose: #f28cb8;
+      --rose-soft: #3a2333;
+      --lace: #523348;
+      --mint-soft: #1a352f;
+      --shadow: 0 12px 30px rgba(0, 0, 0, 0.42);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      color: var(--ink);
+      font-family: "Comic Neue", "Trebuchet MS", sans-serif;
+    }
+    .card {
+      margin: 8px;
+      background: var(--bg);
+      border: 1.5px solid var(--lace);
+      border-radius: 26px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px 10px;
+      background: var(--surface);
+    }
+    .identity {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+    .orb {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      flex: 0 0 auto;
+      background: radial-gradient(circle at 30% 30%, #ffd1e3, #e375a2 72%, #b68cff);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 700;
+      font-size: 16px;
+      transition: transform 0.25s ease;
+    }
+    .orb.speaking { transform: scale(1.08); }
+    .name { font-size: 17px; font-weight: 700; line-height: 1.1; }
+    .sub { font-size: 12px; color: var(--muted); }
+    .actions { display: flex; gap: 6px; }
+    .chip {
+      border: 1.5px solid var(--lace);
+      background: var(--rose-soft);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .chip.active { background: var(--rose); color: #fff; border-color: var(--rose); }
+    .lace-divider {
+      display: block;
+      width: 100%;
+      height: 14px;
+      background: var(--surface);
+    }
+    .body {
+      padding: 12px 16px 16px;
+      display: grid;
+      gap: 10px;
+    }
+    .bubble {
+      background: var(--surface);
+      border: 1.5px solid var(--lace);
+      border-radius: 20px;
+      padding: 13px 15px;
+      font-size: 17px;
+      line-height: 1.48;
+    }
+    .meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .tag {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      background: var(--mint-soft);
+      color: var(--mint);
+    }
+    .tag.mistake {
+      background: #fde8ec;
+      color: #b42348;
+    }
+  </style>
+</head>
+<body class="eye-shield">
+  <div class="card">
+    <div class="header">
+      <div class="identity">
+        <div class="orb" id="didiOrb">D</div>
+        <div>
+          <div class="name">Didi</div>
+          <div class="sub" id="goalLabel">Saath baithi hoon</div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="chip active" id="voiceBtn" type="button">Voice</button>
+        <button class="chip active" id="shieldBtn" type="button">Eye-Shield</button>
+      </div>
+    </div>
+
+    <svg class="lace-divider" viewBox="0 0 400 16" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 0 H400 V5 Q390 15 380 5 Q370 15 360 5 Q350 15 340 5 Q330 15 320 5 Q310 15 300 5 Q290 15 280 5 Q270 15 260 5 Q250 15 240 5 Q230 15 220 5 Q210 15 200 5 Q190 15 180 5 Q170 15 160 5 Q150 15 140 5 Q130 15 120 5 Q110 15 100 5 Q90 15 80 5 Q70 15 60 5 Q50 15 40 5 Q30 15 20 5 Q10 15 0 5 Z" fill="currentColor" style="color:var(--lace)" />
+    </svg>
+
+    <div class="body">
+      <div class="bubble" id="sayText">Ek second, screen dekh rahi hoon...</div>
+      <div class="meta">
+        <span class="tag" id="stateTag">Watching</span>
+        <span id="coordText"></span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let voiceEnabled = true;
+    let audioCtx = null;
+
+    function playSoftChime(isMistake) {
+      if (!voiceEnabled) return;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        audioCtx = audioCtx || new Ctx();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(isMistake ? 440 : 587, now);
+        osc.frequency.exponentialRampToValueAtTime(isMistake ? 330 : 784, now + 0.14);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.05, now + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.24);
+      } catch (_) {}
+    }
+
+    function pickWarmVoice() {
+      if (!("speechSynthesis" in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      return (
+        voices.find(v => /hi-IN|hi_IN/i.test(v.lang) && /female|google|natural/i.test(v.name)) ||
+        voices.find(v => /hi-IN|hi_IN/i.test(v.lang)) ||
+        voices.find(v => /en-IN|en_IN/i.test(v.lang)) ||
+        null
+      );
+    }
+
+    function speakWarm(text, isMistake) {
+      if (!voiceEnabled || !("speechSynthesis" in window)) return;
+      const orb = document.getElementById("didiOrb");
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      const voice = pickWarmVoice();
+      if (voice) utter.voice = voice;
+      utter.lang = voice ? voice.lang : "en-IN";
+      utter.rate = 0.98;
+      utter.pitch = 1.12;
+      utter.onstart = () => orb.classList.add("speaking");
+      utter.onend = () => orb.classList.remove("speaking");
+      utter.onerror = () => orb.classList.remove("speaking");
+      window.speechSynthesis.speak(utter);
+    }
+
+    window.renderDidiGuidance = function (payload) {
+      const say = payload.say || "Thoda scroll karke dekho.";
+      const mistake = Boolean(payload.mistake);
+      const goal = payload.goal || "Saath baithi hoon";
+      const hasTarget = typeof payload.x === "number" && typeof payload.y === "number";
+
+      document.getElementById("goalLabel").textContent = goal;
+      document.getElementById("sayText").textContent = say;
+
+      const tag = document.getElementById("stateTag");
+      tag.textContent = mistake ? "Sudhar" : "Next Step";
+      tag.className = mistake ? "tag mistake" : "tag";
+
+      document.getElementById("coordText").textContent = hasTarget
+        ? `Target: ${Math.round(payload.x * 100)}%, ${Math.round(payload.y * 100)}%`
+        : "Screen check";
+
+      playSoftChime(mistake);
+      speakWarm(say, mistake);
+    };
+
+    document.getElementById("voiceBtn").addEventListener("click", (e) => {
+      voiceEnabled = !voiceEnabled;
+      e.target.classList.toggle("active", voiceEnabled);
+      if (!voiceEnabled && "speechSynthesis" in window) window.speechSynthesis.cancel();
+      if (window.DidiBridge && window.DidiBridge.setVoice) {
+        window.DidiBridge.setVoice(voiceEnabled);
+      }
+    });
+
+    document.getElementById("shieldBtn").addEventListener("click", (e) => {
+      const on = document.body.classList.toggle("eye-shield");
+      e.target.classList.toggle("active", on);
+    });
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = () => pickWarmVoice();
+    }
+  </script>
+</body>
+</html>
